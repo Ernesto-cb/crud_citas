@@ -13,6 +13,23 @@ def get_db_connection():
     conn = psycopg2.connect(os.environ['DATABASE_URL'])
     return conn
 
+# Función para inicializar la base de datos (crear tabla si no existe)
+def init_db():
+    conn = get_db_connection()
+    cur = conn.cursor()
+    cur.execute("""
+        CREATE TABLE IF NOT EXISTS citas (
+            id SERIAL PRIMARY KEY,
+            texto TEXT NOT NULL,
+            autor VARCHAR(255) NOT NULL,
+            fecha DATE NULL,
+            fuente TEXT NULL
+        );
+    """)
+    conn.commit()
+    cur.close()
+    conn.close()
+
 # Ruta principal (Read)
 @app.route('/')
 def index():
@@ -34,13 +51,15 @@ def add_form():
 def add_quote():
     texto = request.form['texto']
     autor = request.form['autor']
-    fecha = request.form['fecha'] or None # Permite valores nulos
-    fuente = request.form['fuente'] or None # Permite valores nulos
+    fecha = request.form['fecha'] or None  # Permite valores nulos
+    fuente = request.form['fuente'] or None  # Permite valores nulos
 
     conn = get_db_connection()
     cur = conn.cursor()
-    cur.execute('INSERT INTO citas (texto, autor, fecha, fuente) VALUES (%s, %s, %s, %s)',
-                (texto, autor, fecha, fuente))
+    cur.execute(
+        'INSERT INTO citas (texto, autor, fecha, fuente) VALUES (%s, %s, %s, %s)',
+        (texto, autor, fecha, fuente)
+    )
     conn.commit()
     cur.close()
     conn.close()
@@ -67,8 +86,10 @@ def edit_quote(id):
 
     conn = get_db_connection()
     cur = conn.cursor()
-    cur.execute('UPDATE citas SET texto = %s, autor = %s, fecha = %s, fuente = %s WHERE id = %s',
-                (texto, autor, fecha, fuente, id))
+    cur.execute(
+        'UPDATE citas SET texto = %s, autor = %s, fecha = %s, fuente = %s WHERE id = %s',
+        (texto, autor, fecha, fuente, id)
+    )
     conn.commit()
     cur.close()
     conn.close()
@@ -86,4 +107,6 @@ def delete_quote(id):
     return redirect(url_for('index'))
 
 if __name__ == '__main__':
+    # Crear tabla si no existe antes de arrancar la app
+    init_db()
     app.run(debug=True)
